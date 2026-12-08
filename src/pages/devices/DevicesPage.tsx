@@ -1,8 +1,6 @@
-<<<<<<< HEAD
-import { PageHeader } from '../../components/ui/PageHeader'
-=======
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { supabase } from '../../lib/supabase'
 
 // Devices are a registry of hardware in a branch. Each branch has one Dexter
@@ -105,7 +103,6 @@ async function fetchDeviceRows() {
     )
     .order('serial_number')
 }
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 
 export default function DevicesPage() {
   const devicesQuery = useQuery({
@@ -127,31 +124,25 @@ export default function DevicesPage() {
   const triggeredTotal = branchGroups.reduce((sum, branch) => sum + branch.triggered, 0)
 
   return (
-<<<<<<< HEAD
-    <div className="space-y-6">
-      <PageHeader title="Devices" subtitle="Monitor device health across your branches." />
-      <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-        <p className="text-sm font-medium">Device inventory is on the way</p>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">Device status and history will appear here in a later step.</p>
-      </div>
-=======
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold">Devices</h2>
-          <p className="text-sm text-[var(--text-muted)]">
+      <PageHeader
+        title="Devices"
+        subtitle={
+          <>
             {devices.length} device{devices.length === 1 ? '' : 's'} across {branchGroups.length} branch{branchGroups.length === 1 ? '' : 'es'},
             shown under their NBG → ZO → Branch → Dexter (HMS) hierarchy. {triggeredTotal} device{triggeredTotal === 1 ? '' : 's'} currently triggered.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void devicesQuery.refetch()}
-          className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--row-hover)]"
-        >
-          <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
-        </button>
-      </div>
+          </>
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => void devicesQuery.refetch()}
+            className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--row-hover)]"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" /> Refresh
+          </button>
+        }
+      />
 
       {nbgGroups.length === 0 && (
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-10 text-center text-[var(--text-muted)]">
@@ -211,7 +202,6 @@ export default function DevicesPage() {
           </div>
         </section>
       ))}
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
     </div>
   )
 }
@@ -327,5 +317,5 @@ function groupByNbg(branchGroups: BranchGroup[]): NbgGroup[] {
 }
 
 function countDevices(nbg: NbgGroup): number {
-  return nbg.zones.reduce((sum, zone) => sum + zone.branches.length, 0)
+  return nbg.zones.reduce((sum, zone) => sum + zone.branches.reduce((branchSum, branch) => branchSum + branch.total, 0), 0)
 }

@@ -6,11 +6,8 @@ import {
   likeTerm,
   parseHmsFaultPayload,
   parsePagination,
-<<<<<<< HEAD
   parseSignup,
-=======
   parseHmsRestorationPayload,
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
   parseStatus,
   routePath,
   searchParts,

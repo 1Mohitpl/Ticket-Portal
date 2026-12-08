@@ -179,22 +179,14 @@ export default function TicketsPage() {
 
   return (
     <div className="space-y-4">
-<<<<<<< HEAD
       <PageHeader
         title="Tickets"
         subtitle={`${total} ticket${total === 1 ? '' : 's'}`}
         actions={
-=======
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold">Tickets</h2>
-          <p className="text-sm text-[var(--text-muted)]">{total} ticket{total === 1 ? '' : 's'}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label="Ticket actions and presets">
-          <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })); window.setTimeout(() => window.print(), 0) }} className="no-print inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--row-hover)]">
-            <Printer className="h-4 w-4" aria-hidden="true" /> Print / Save PDF
-          </button>
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
+          <>
+            <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })); window.setTimeout(() => window.print(), 0) }} className="no-print inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--row-hover)]">
+              <Printer className="h-4 w-4" aria-hidden="true" /> Print / Save PDF
+            </button>
           <button
             type="button"
             onClick={() => {
@@ -206,14 +198,10 @@ export default function TicketsPage() {
           >
             <Plus className="h-4 w-4" aria-hidden="true" /> New ticket
           </button>
-<<<<<<< HEAD
+          </>
         }
       />
-=======
-        </div>
-      </div>
       <p className="print-meta">SDesk360 tickets · {printContext} · Generated {printedAt || 'at print time'} (Asia/Kolkata)</p>
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 
       {createdTicket && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-[var(--border)] border-l-[var(--success)] bg-[var(--success-bg)] p-4 text-sm text-[var(--success)]" role="status">

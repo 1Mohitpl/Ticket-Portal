@@ -1,8 +1,6 @@
-<<<<<<< HEAD
-import { PageHeader } from '../../components/ui/PageHeader'
-=======
 import { useQuery } from '@tanstack/react-query'
 import { Building2, ChevronDown } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 
@@ -10,7 +8,6 @@ type NbgRow = { id: string; name: string }
 type ZoneRow = { id: string; name: string; nbg_id: string }
 type BranchRow = { id: string; name: string; zone_id: string }
 type TreeNode = { id: string; name: string; isBranch?: boolean; children?: TreeNode[] }
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 
 export default function UsersPage() {
   const { profile } = useAuth()
@@ -50,15 +47,8 @@ export default function UsersPage() {
   if (hierarchyQuery.error) return <div role="alert" className="rounded-lg border-l-4 border-[var(--border)] border-l-[var(--danger)] bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger)]">Could not load organization hierarchy: {hierarchyQuery.error.message}</div>
 
   return (
-<<<<<<< HEAD
-    <div className="space-y-6">
-      <PageHeader title="Users" subtitle="Manage people and access across your network." />
-      <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-        <p className="text-sm font-medium">User management is on the way</p>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">Invites and role management will appear here in a later step.</p>
-      </div>
-=======
     <div className="space-y-3">
+      <PageHeader title="Users" subtitle="Manage people and access across your network." />
       <section className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5">
         <h2 className="mb-3 text-lg font-semibold">My account</h2>
         {profile ? <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -76,7 +66,6 @@ export default function UsersPage() {
           <HierarchyItem node={hierarchyQuery.data} root />
         </ul> : <p className="text-sm text-[var(--text-muted)]">No organization hierarchy is available.</p>}
       </section>
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
     </div>
   )
 }

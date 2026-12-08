@@ -4,14 +4,10 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { apiFetch } from '../../lib/api'
 import type { Profile } from '../../types'
-<<<<<<< HEAD
-import { AlertTriangle, Clock, CheckCircle, Mail } from 'lucide-react'
+import { AlertTriangle, Clock, CheckCircle, Mail, Printer } from 'lucide-react'
 import { LoadingRegion, Skeleton, SkeletonCard, TableSkeleton } from '../../components/ui/Skeleton'
 import { PageHeader } from '../../components/ui/PageHeader'
-=======
-import { AlertTriangle, Clock, CheckCircle, Mail, Printer } from 'lucide-react'
 import InsightsPage from '../insights/InsightsPage'
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 
 type Role = Profile['role']
 
@@ -72,20 +68,16 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-<<<<<<< HEAD
-      <PageHeader title="Dashboard" subtitle={`Scope: ${scopeLabel(role, profile)}`} />
-=======
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold">Dashboard</h2>
-        <div className="flex items-center gap-3">
-          <p className="text-sm text-[var(--text-muted)]">Scope: {scopeLabel(role, profile)}</p>
+      <PageHeader
+        title="Dashboard"
+        subtitle={`Scope: ${scopeLabel(role, profile)}`}
+        actions={
           <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })); window.setTimeout(() => window.print(), 0) }} className="no-print inline-flex items-center gap-2 rounded border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--row-hover)]">
             <Printer className="h-4 w-4" aria-hidden="true" /> Print / Save PDF
           </button>
-        </div>
-      </div>
+        }
+      />
       <p className="print-meta">SDesk360 dashboard · Scope: {scopeLabel(role, profile)} · Generated {printedAt || 'at print time'} (Asia/Kolkata)</p>
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
         {WIDGETS.map((w) => (

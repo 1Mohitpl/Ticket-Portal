@@ -110,7 +110,6 @@ table tbody tr:hover {
   background-color: var(--row-hover);
 }
 
-<<<<<<< HEAD
 .skeleton {
   position: relative;
   overflow: hidden;
@@ -137,7 +136,9 @@ table tbody tr:hover {
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after {
     animation: none;
-=======
+  }
+}
+
 .print-meta {
   display: none;
 }
@@ -185,6 +186,5 @@ table tbody tr:hover {
   section,
   article {
     break-inside: avoid;
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
   }
 }

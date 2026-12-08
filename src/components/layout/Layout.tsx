@@ -1,10 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom'
+﻿import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
-<<<<<<< HEAD
 import { LogOut, ShieldCheck } from 'lucide-react'
-=======
-import { LogOut, LayoutDashboard, FileText, HardDrive, ShieldAlert, Users } from 'lucide-react'
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 import ThemeToggle from '../theme/ThemeToggle'
 import { AppShellSkeleton } from '../ui/Skeleton'
 
@@ -15,14 +11,9 @@ const NAV_ITEMS = [
 ]
 
 const HO_ONLY_ITEMS = [
-<<<<<<< HEAD
   { path: '/assign-si', label: 'Assign SI' },
   { path: '/insights', label: 'Insights' },
   { path: '/users', label: 'Users' },
-=======
-  { path: '/assign-si', label: 'Assign SI', icon: ShieldAlert },
-  { path: '/users', label: 'Users', icon: Users },
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 ]
 
 export default function Layout() {
@@ -40,7 +31,6 @@ export default function Layout() {
     .join('')
 
   return (
-<<<<<<< HEAD
     <div className="min-h-screen bg-[var(--background)]">
       <header className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur">
         <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-4 px-4 sm:px-6">
@@ -94,43 +84,6 @@ export default function Layout() {
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span className="hidden lg:inline">Sign out</span>
             </button>
-=======
-    <div className="flex h-screen bg-[var(--background)]">
-      <aside className="no-print w-64 border-r border-[var(--border)] bg-[var(--surface)] flex flex-col">
-        <div className="p-6">
-          <h1 className="text-xl font-bold tracking-tight">S-Watch 360</h1>
-          <p className="text-xs text-[var(--text-muted)] mt-1">{profile?.role.replace('_', ' ')}</p>
-        </div>
-        <nav className="p-4 space-y-1">
-          {items.map((item) => (
-            <a
-              key={item.path}
-              href={item.path}
-              className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm ${
-                isActive(item.path)
-                  ? 'bg-[var(--accent)]/10 text-[var(--accent)]'
-                  : 'text-[var(--text-muted)] hover:bg-[var(--border)]'
-              }`}
-            >
-              <item.icon className="w-5 h-5" />
-              {item.label}
-            </a>
-          ))}
-        </nav>
-        <div className="mt-auto p-4 border-t border-[var(--border)]">
-          <button
-            onClick={signOut}            className="flex w-full items-center gap-3 px-3 py-2 rounded-md text-sm text-[var(--danger)] hover:bg-[var(--border)]"
-          >
-            <LogOut className="w-5 h-5" /> Sign out
-          </button>
-        </div>
-      </aside>
-      <main className="flex-1 overflow-y-auto bg-[var(--background)] p-6">
-        <header className="no-print mb-6 flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-semibold">{currentPageTitle(location.pathname)}</h2>
-            <p className="text-sm text-[var(--text-muted)]">{profile?.email}</p>
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
           </div>
         </div>
       </header>

@@ -1,9 +1,7 @@
-<<<<<<< HEAD
-import { PageHeader } from '../../components/ui/PageHeader'
-=======
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, Search, ShieldAlert, UserPlus } from 'lucide-react'
+import { Check, ChevronDown, Search, UserPlus } from 'lucide-react'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { useAuth } from '../../hooks/useAuth'
 import { supabase } from '../../lib/supabase'
 
@@ -24,7 +22,6 @@ type AuditEvent = {
   new_si: { name: string; email: string } | null
   actor: { name: string; email: string } | null
 }
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
 
 export default function AssignSiPage() {
   const { profile } = useAuth()
@@ -142,21 +139,11 @@ export default function AssignSiPage() {
     devices: (devicesByBranch.get(branch.id) ?? []).filter((device) => !activeByDevice.has(device.id)),
   })).filter((group) => group.devices.length > 0)
   return (
-<<<<<<< HEAD
-    <div className="space-y-6">
-      <PageHeader title="Assign SI" subtitle="Map System Integrators to branches." />
-      <div className="rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-10 text-center">
-        <p className="text-sm font-medium">SI assignment is on the way</p>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">Head Office will be able to assign SI coverage here in Step 7.</p>
-=======
     <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <ShieldAlert className="h-6 w-6 text-[var(--accent)]" aria-hidden="true" />
-        <div>
-          <h2 className="text-2xl font-semibold">Assign SI</h2>
-          <p className="text-sm text-[var(--text-muted)]">Create an SI profile first, then assign an SI to each device. New tickets go to that device’s SI; existing tickets keep their assignment snapshot. Each branch supports up to five devices.</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Assign SI"
+        subtitle="Create an SI profile first, then assign an SI to each device. New tickets go to that device’s SI; existing tickets keep their assignment snapshot. Each branch supports up to five devices."
+      />
 
       {assign.error && <p role="alert" className="rounded-lg bg-[var(--danger-bg)] p-3 text-sm text-[var(--danger)]">Could not save assignment: {assign.error.message}</p>}
 
@@ -351,7 +338,6 @@ export default function AssignSiPage() {
             </div>)}
           </div>}
         </section>
->>>>>>> 6bcbadaac4c417a995b82bd03b5de44a0eb8ce46
       </div>
     </div>
   )
