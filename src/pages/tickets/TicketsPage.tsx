@@ -1,17 +1,27 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckCircle, ChevronLeft, ChevronRight, Plus, Printer, Search, X } from 'lucide-react'
+import { CheckCircle, CheckCircle2, ChevronLeft, ChevronRight, Clock, Download, Mail, Plus, Printer, Search, Ticket as TicketIcon, TriangleAlert, X } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
 import { LoadingRegion, Skeleton, TableSkeleton } from '../../components/ui/Skeleton'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { StatCard } from '../../components/ui/StatCard'
+import { Badge, EscalationBadge, StatusBadge } from '../../components/ui/Badge'
+import { Table, TableEmpty, Td, Th } from '../../components/ui/Table'
+import { controlClass, labelClass, primaryButton, secondaryButton } from '../../components/ui/form'
+import { ErrorState } from '../../components/ui/Feedback'
 import { supabase } from '../../lib/supabase'
+import { kolkataDayBounds, kolkataToday, formatDateTime } from '../../lib/time'
+import { fetchStats } from '../../lib/dashboard'
+import { downloadCsv } from '../../lib/export'
+import { notify } from '../../lib/toast'
 import type { Ticket } from '../../types'
 
 const PAGE_SIZE = 20
 type Sort = 'created_desc' | 'created_asc' | 'level_desc' | 'ticket_asc'
 type TicketRow = Ticket & {
-  branches: { name: string; code: string } | null
+  issue_description?: string | null
+  branches: { name: string; code: string; zones?: { name: string; nbgs?: { name: string } | null } | null } | null
   devices: { serial_number: string } | null
   si_user: { name: string; email: string } | null
 }
@@ -58,6 +68,8 @@ export default function TicketsPage() {
       return apiFetch<TicketFilterOptions>('/ticket-filters')
     },
   })
+
+  const statsQuery = useQuery({ queryKey: ['dashboardStats'], queryFn: fetchStats, staleTime: 60_000 })
 
   const createDevicesQuery = useQuery({
     queryKey: ['ticketCreateDevices', createBranchId],
@@ -169,35 +181,60 @@ export default function TicketsPage() {
     search ? `Search: ${search}` : '',
   ].filter(Boolean).join(' · ') || 'All tickets'
 
+  const exportTickets = () => {
+    if (tickets.length === 0) {
+      notify('error', 'Nothing to export with the current filters.')
+      return
+    }
+    downloadCsv(
+      `tickets-${kolkataToday()}.csv`,
+      ['Ticket', 'Issue', 'Branch', 'NBG', 'Device', 'Escalation', 'Assigned engineer', 'Status', 'SLA', 'Created', 'Resolved'],
+      tickets.map((ticket) => [
+        ticket.ticket_number,
+        ticket.issue_description,
+        ticket.branches?.name,
+        ticket.branches?.zones?.nbgs?.name,
+        ticket.devices?.serial_number,
+        ticket.escalation_level ? `Level ${ticket.escalation_level}` : 'Not escalated',
+        ticket.si_user?.name ?? ticket.si_user?.email,
+        ticket.status === 'open' ? 'Open' : 'Resolved',
+        slaState(ticket).label,
+        new Date(ticket.created_at).toISOString(),
+        ticket.resolved_at ? new Date(ticket.resolved_at).toISOString() : '',
+      ]),
+    )
+    notify('success', `Exported ${tickets.length} ticket${tickets.length === 1 ? '' : 's'}.`)
+  }
+
   if (ticketsQuery.isLoading) return <TicketsSkeleton />
   if (ticketsQuery.error) return (
-    <div className="space-y-3 rounded-lg border-l-4 border-[var(--border)] border-l-[var(--danger)] bg-[var(--danger-bg)] p-4" role="alert">
-      <p className="text-[var(--danger)]">Could not load tickets: {ticketsQuery.error.message}</p>
-      <button onClick={() => void ticketsQuery.refetch()} className="rounded border border-[var(--border)] px-3 py-2 text-sm">Try again</button>
-    </div>
+    <ErrorState message={`Could not load tickets: ${ticketsQuery.error.message}`} onRetry={() => void ticketsQuery.refetch()} />
   )
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Tickets"
-        subtitle={`${total} ticket${total === 1 ? '' : 's'}`}
+        subtitle="Monitor, manage and resolve service requests."
         actions={
           <>
-            <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })); window.setTimeout(() => window.print(), 0) }} className="no-print inline-flex items-center gap-2 rounded-lg border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--row-hover)]">
-              <Printer className="h-4 w-4" aria-hidden="true" /> Print / Save PDF
+            <button type="button" onClick={exportTickets} className={`no-print ${secondaryButton}`}>
+              <Download className="h-4 w-4" aria-hidden="true" /> Export
             </button>
-          <button
-            type="button"
-            onClick={() => {
-              createTicket.reset()
-              setCreatedTicket(null)
-              setCreateOpen(true)
-            }}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-semibold text-[var(--accent-contrast)] transition hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" /> New ticket
-          </button>
+            <button type="button" onClick={() => { setPrintedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })); window.setTimeout(() => window.print(), 0) }} className={`no-print ${secondaryButton}`}>
+              <Printer className="h-4 w-4" aria-hidden="true" /> Print
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                createTicket.reset()
+                setCreatedTicket(null)
+                setCreateOpen(true)
+              }}
+              className={`no-print ${primaryButton}`}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> New ticket
+            </button>
           </>
         }
       />
@@ -262,105 +299,162 @@ export default function TicketsPage() {
         </section>
       )}
 
-      <div className="no-print flex flex-wrap gap-2" aria-label="Ticket presets">
-          {[
-            ['all', 'All'], ['open', 'Open'], ['resolved', 'Resolved'], ['escalated', 'Escalated'],
-            ['today_open', "Today's open"], ['today_resolved', "Today's resolved"],
-          ].map(([value, label]) => (
-            <button key={value} onClick={() => updateParam('filter', value === 'all' ? '' : value)}
-              aria-pressed={filter === value}
-              className={`rounded border px-3 py-1.5 text-sm ${filter === value ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-contrast)]' : 'border-[var(--border)]'}`}>
-              {label}
-            </button>
-          ))}
-      </div>
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6" aria-label="Ticket summary">
+        <StatCard label="Total tickets" value={statValue(statsQuery.isPending, stats?.total)} icon={TicketIcon} tone="accent" hint="All time in your scope" onClick={() => updateParam('filter', '')} />
+        <StatCard label="Open tickets" value={statValue(statsQuery.isPending, stats?.open)} icon={TriangleAlert} tone="accent" hint="Awaiting resolution" onClick={() => updateParam('filter', 'open')} />
+        <StatCard label="Escalated" value={statValue(statsQuery.isPending, stats?.escalated)} icon={Mail} tone="danger" hint="Open and escalated" onClick={() => updateParam('filter', 'escalated')} />
+        <StatCard label="Resolved" value={statValue(statsQuery.isPending, stats?.resolved)} icon={CheckCircle2} tone="success" hint="All time" onClick={() => updateParam('filter', 'resolved')} />
+        <StatCard label="Opened today" value={statValue(statsQuery.isPending, stats?.today_open)} icon={Clock} tone="warning" hint="Asia/Kolkata day" onClick={() => updateParam('filter', 'today_open')} />
+        <StatCard label="Resolved today" value={statValue(statsQuery.isPending, stats?.today_resolved)} icon={CheckCircle} tone="success" hint="Asia/Kolkata day" onClick={() => updateParam('filter', 'today_resolved')} />
+      </section>
 
-      <section className="no-print grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Ticket filters">
-        <label className="text-xs text-[var(--text-muted)]">Status
-          <select value={status} onChange={(event) => updateParam('status', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            <option value="">Any status</option><option value="open">Open</option><option value="resolved">Resolved</option>
-          </select>
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Escalation level
-          <select value={level} onChange={(event) => updateParam('level', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            <option value="">Any level</option><option value="0">Not escalated</option><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option>
-          </select>
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Branch
-          <select value={branch} onChange={(event) => updateParam('branch', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            <option value="">All visible branches</option>
-            {(filterOptionsQuery.data?.branches ?? []).map((item) => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}
-          </select>
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Device serial
-          <input value={device} onChange={(event) => updateParam('device', event.target.value)} placeholder="Search serial number" className="mt-1 block w-full rounded border border-[var(--border)] px-3 py-2 text-sm text-[var(--text-primary)]" />
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Device category
-          <select value={deviceType} onChange={(event) => updateParam('device_type', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            <option value="">All categories</option>
-            {(filterOptionsQuery.data?.device_types ?? []).map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Assigned SI
-          <select value={siUserId} onChange={(event) => updateParam('si_user_id', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            <option value="">All SIs</option>
-            {(filterOptionsQuery.data?.si_users ?? []).map((item) => <option key={item.id} value={item.id}>{item.name || item.email}</option>)}
-          </select>
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Created from
-          <input type="date" value={from} onChange={(event) => updateParam('from', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] px-3 py-2 text-sm text-[var(--text-primary)]" />
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Created through
-          <input type="date" value={to} onChange={(event) => updateParam('to', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] px-3 py-2 text-sm text-[var(--text-primary)]" />
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Sort by
-          <select value={sort} onChange={(event) => updateParam('sort', event.target.value)} className="mt-1 block w-full rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            <option value="created_desc">Newest first</option><option value="created_asc">Oldest first</option><option value="level_desc">Highest escalation</option><option value="ticket_asc">Ticket number</option>
-          </select>
-        </label>
-        <label className="text-xs text-[var(--text-muted)]">Search ticket number
-          <span className="mt-1 flex items-center rounded border border-[var(--border)] px-3">
-            <Search className="mr-2 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-            <input value={search} onChange={(event) => updateParam('search', event.target.value)} placeholder="e.g. SW-000123" className="min-w-0 flex-1 py-2 text-sm text-[var(--text-primary)] outline-none" />
-          </span>
-        </label>
-        <div className="flex items-end">
-          <button onClick={() => setSearchParams(new URLSearchParams())} className="w-full rounded border border-[var(--border)] px-3 py-2 text-sm hover:bg-[var(--background)]">Clear filters</button>
+      <section className="no-print rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4" aria-label="Ticket filters">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <label className={labelClass}>Search ticket number
+            <span className="mt-1 flex items-center rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20">
+              <Search className="mr-2 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+              <input value={search} onChange={(event) => updateParam('search', event.target.value)} placeholder="e.g. SW-000123" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-[var(--text-primary)] outline-none" />
+            </span>
+          </label>
+          <label className={labelClass}>Status
+            <select value={status} onChange={(event) => updateParam('status', event.target.value)} className={`mt-1 ${controlClass}`}>
+              <option value="">Any status</option><option value="open">Open</option><option value="resolved">Resolved</option>
+            </select>
+          </label>
+          <label className={labelClass}>Escalation level
+            <select value={level} onChange={(event) => updateParam('level', event.target.value)} className={`mt-1 ${controlClass}`}>
+              <option value="">Any level</option><option value="0">Not escalated</option><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option>
+            </select>
+          </label>
+          <label className={labelClass}>Branch
+            <select value={branch} onChange={(event) => updateParam('branch', event.target.value)} className={`mt-1 ${controlClass}`}>
+              <option value="">All visible branches</option>
+              {(filterOptionsQuery.data?.branches ?? []).map((item) => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>Assigned engineer
+            <select value={siUserId} onChange={(event) => updateParam('si_user_id', event.target.value)} className={`mt-1 ${controlClass}`}>
+              <option value="">All engineers</option>
+              {(filterOptionsQuery.data?.si_users ?? []).map((item) => <option key={item.id} value={item.id}>{item.name || item.email}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>Device category
+            <select value={deviceType} onChange={(event) => updateParam('device_type', event.target.value)} className={`mt-1 ${controlClass}`}>
+              <option value="">All categories</option>
+              {(filterOptionsQuery.data?.device_types ?? []).map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>Device serial
+            <input value={device} onChange={(event) => updateParam('device', event.target.value)} placeholder="Search serial number" className={`mt-1 ${controlClass}`} />
+          </label>
+          <label className={labelClass}>Created from
+            <input type="date" value={from} onChange={(event) => updateParam('from', event.target.value)} className={`mt-1 ${controlClass}`} />
+          </label>
+          <label className={labelClass}>Created through
+            <input type="date" value={to} onChange={(event) => updateParam('to', event.target.value)} className={`mt-1 ${controlClass}`} />
+          </label>
+          <label className={labelClass}>Sort by
+            <select value={sort} onChange={(event) => updateParam('sort', event.target.value)} className={`mt-1 ${controlClass}`}>
+              <option value="created_desc">Newest first</option><option value="created_asc">Oldest first</option><option value="level_desc">Highest escalation</option><option value="ticket_asc">Ticket number</option>
+            </select>
+          </label>
+          <div className="flex items-end">
+            <button onClick={() => setSearchParams(new URLSearchParams())} className={`${secondaryButton} w-full`}>Clear filters</button>
+          </div>
         </div>
       </section>
 
-      <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
-        <table className="w-full min-w-[850px] border-collapse text-left text-sm">
-          <thead><tr className="border-b border-[var(--border)] bg-[var(--background)] text-[var(--text-muted)]">
-            <th className="px-4 py-3 font-medium">Ticket</th><th className="px-4 py-3 font-medium">Branch / Device</th><th className="px-4 py-3 font-medium">Assigned SI</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3 font-medium">Escalation</th><th className="px-4 py-3 font-medium">Created</th><th className="px-4 py-3 font-medium">Age</th>
-          </tr></thead>
-          <tbody>
-            {tickets.map((ticket) => (
-              <tr key={ticket.id} role="link" aria-label={`Open ticket ${ticket.ticket_number}`} tabIndex={0} onClick={() => navigate(`/tickets/${ticket.id}`)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/tickets/${ticket.id}`) } }} className="cursor-pointer border-b border-[var(--border)]/60 hover:bg-[var(--row-hover)] focus:bg-[var(--background)]">
-                <td className="px-4 py-3 font-semibold">{ticket.ticket_number}</td>
-                <td className="px-4 py-3"><div className="font-medium">{ticket.branches?.name ?? '—'}</div><div className="text-xs text-[var(--text-muted)]">{ticket.devices?.serial_number ?? '—'}</div></td>
-                <td className="px-4 py-3">{ticket.si_user?.name ?? ticket.si_user?.email ?? '—'}</td>
-                <td className="px-4 py-3"><span className={`rounded-full px-2 py-1 text-xs font-medium ${ticket.status === 'open' ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--success-bg)] text-[var(--success)]'}`}>{ticket.status === 'open' ? 'Open' : 'Resolved'}</span></td>
-                <td className="px-4 py-3">{ticket.escalation_level ? <span className={`rounded-full px-2 py-1 text-xs font-medium ${ticket.escalation_level === 1 ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : ticket.escalation_level === 2 ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--danger-bg)] text-[var(--danger)]'}`}>Level {ticket.escalation_level}</span> : <span className="text-[var(--text-muted)]">Not escalated</span>}</td>
-                <td className="whitespace-nowrap px-4 py-3">{new Date(ticket.created_at).toLocaleString()}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-[var(--text-muted)]">{ticketAge(ticket.created_at, ticket.status === 'resolved' ? ticket.resolved_at : null)}</td>
+      <Table minWidth={1120} label="Tickets">
+        <thead>
+          <tr>
+            <Th>Ticket</Th>
+            <Th>Issue</Th>
+            <Th>Branch</Th>
+            <Th>NBG</Th>
+            <Th>Device</Th>
+            <Th>Assigned engineer</Th>
+            <Th>Status</Th>
+            <Th>Escalation</Th>
+            <Th>SLA</Th>
+            <Th>Created</Th>
+            <Th className="text-right">Actions</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {tickets.map((ticket) => {
+            const sla = slaState(ticket)
+            return (
+              <tr
+                key={ticket.id}
+                role="link"
+                tabIndex={0}
+                aria-label={`Open ticket ${ticket.ticket_number}`}
+                onClick={() => navigate(`/tickets/${ticket.id}`)}
+                onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/tickets/${ticket.id}`) } }}
+                className="cursor-pointer border-b border-[var(--border)]/60 transition last:border-0 hover:bg-[var(--row-hover)] focus-visible:bg-[var(--row-hover)] focus-visible:outline-none"
+              >
+                <Td className="whitespace-nowrap font-semibold">{ticket.ticket_number}</Td>
+                <Td className="max-w-[260px]">
+                  <span className="line-clamp-2 text-[var(--text-muted)]">{ticket.issue_description || '—'}</span>
+                </Td>
+                <Td className="whitespace-nowrap">
+                  <div className="font-medium">{ticket.branches?.name ?? '—'}</div>
+                  <div className="text-xs text-[var(--text-muted)]">{ticket.branches?.code ?? ''}</div>
+                </Td>
+                <Td className="whitespace-nowrap text-[var(--text-muted)]">{ticket.branches?.zones?.nbgs?.name ?? '—'}</Td>
+                <Td className="whitespace-nowrap font-mono text-xs text-[var(--text-muted)]">{ticket.devices?.serial_number ?? '—'}</Td>
+                <Td className="max-w-[180px] truncate">{ticket.si_user?.name ?? ticket.si_user?.email ?? 'Unassigned'}</Td>
+                <Td><StatusBadge status={ticket.status} /></Td>
+                <Td><EscalationBadge level={ticket.escalation_level} /></Td>
+                <Td><Badge tone={sla.tone}>{sla.label}</Badge></Td>
+                <Td className="whitespace-nowrap text-[var(--text-muted)]">{formatDateTime(ticket.created_at)}</Td>
+                <Td className="text-right">
+                  <button
+                    type="button"
+                    onClick={(event) => { event.stopPropagation(); navigate(`/tickets/${ticket.id}`) }}
+                    className="rounded-md px-2 py-1 text-xs font-medium text-[var(--accent)] transition hover:bg-[var(--accent-bg)]"
+                  >
+                    View
+                  </button>
+                </Td>
               </tr>
-            ))}
-            {tickets.length === 0 && <tr><td colSpan={7} className="px-4 py-10 text-center text-[var(--text-muted)]">No tickets match these filters.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+            )
+          })}
+          {tickets.length === 0 && <TableEmpty colSpan={11}>No tickets match these filters.</TableEmpty>}
+        </tbody>
+      </Table>
 
-      <div className="no-print flex items-center justify-between text-sm text-[var(--text-muted)]">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--text-muted)]">
         <span>{total === 0 ? 'No results' : `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, total)} of ${total}`}</span>
         <div className="flex items-center gap-2">
           <span>Page {totalPages ? Math.min(page, totalPages) : 0} of {totalPages}</span>
-          <button aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded border border-[var(--border)] p-2 disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button>
-          <button aria-label="Next page" disabled={page >= totalPages} onClick={() => setPage(page + 1)} className="rounded border border-[var(--border)] p-2 disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button>
+          <button aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(page - 1)} className={`${secondaryButton} w-9 px-0`}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></button>
+          <button aria-label="Next page" disabled={page >= totalPages} onClick={() => setPage(page + 1)} className={`${secondaryButton} w-9 px-0`}><ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       </div>
     </div>
   )
+}
+
+// SLA is derived, not stored: the app's escalation policy is 24/48/72h, so
+// "within target" means resolved within 24h of creation, or still open and
+// younger than 24h. Nothing here invents an SLA field.
+function slaState(ticket: TicketRow): { label: string; tone: 'success' | 'warning' | 'danger' } {
+  const targetMs = 24 * 3_600_000
+  const createdMs = new Date(ticket.created_at).getTime()
+  if (ticket.status === 'open') {
+    return Date.now() - createdMs > targetMs
+      ? { label: 'Breached', tone: 'danger' }
+      : { label: 'Within SLA', tone: 'success' }
+  }
+  if (!ticket.resolved_at) return { label: 'Unknown', tone: 'warning' }
+  return new Date(ticket.resolved_at).getTime() - createdMs <= targetMs
+    ? { label: 'Met', tone: 'success' }
+    : { label: 'Breached', tone: 'danger' }
+}
+
+function statValue(pending: boolean, value: number | undefined) {
+  return pending ? <Skeleton className="h-7 w-14" /> : (value ?? '—')
 }
 
 function TicketsSkeleton() {
@@ -393,28 +487,4 @@ function TicketsSkeleton() {
       </div>
     </LoadingRegion>
   )
-}
-
-function kolkataToday(): string {
-  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
-  return `${values.year}-${values.month}-${values.day}`
-}
-
-function kolkataDayBounds(day: string): { start: string; next: string } {
-  const [year, month, date] = day.split('-').map(Number)
-  const offsetMinutes = 330
-  return {
-    start: new Date(Date.UTC(year, month - 1, date) - offsetMinutes * 60_000).toISOString(),
-    next: new Date(Date.UTC(year, month - 1, date + 1) - offsetMinutes * 60_000).toISOString(),
-  }
-}
-
-function ticketAge(createdAt: string, resolvedAt: string | null | undefined): string {
-  const elapsedMs = Math.max(0, new Date(resolvedAt ?? Date.now()).getTime() - new Date(createdAt).getTime())
-  const hours = Math.floor(elapsedMs / 3_600_000)
-  if (hours < 24) return `${hours}h`
-  const days = Math.floor(hours / 24)
-  const remainingHours = hours % 24
-  return remainingHours ? `${days}d ${remainingHours}h` : `${days}d`
 }

@@ -15,25 +15,28 @@
   --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
 }
 
+/* Light is the default theme; dark is opt-in via the theme toggle. */
 :root {
-  color-scheme: var(--control-scheme, dark);
-  --background: #0b0f14;
-  --surface: #11161d;
-  --border: #222a35;
-  --text-primary: #e6edf5;
-  --text-muted: #8b97a8;
-  --accent: #22d3ee;
-  --accent-hover: #06b6d4;
-  --accent-contrast: #04171c;
-  --accent-bg: rgba(34, 211, 238, 0.1);
-  --danger: #f87171;
-  --danger-bg: #2d1a1c;
-  --success: #4ade80;
-  --success-bg: #14281c;
-  --row-hover: #171e28;
-  --skeleton: #222a35;
-  --skeleton-highlight: #2e3846;
-  --control-scheme: dark;
+  color-scheme: light;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
+  --accent: #0f7894;
+  --accent-hover: #0b6076;
+  --accent-contrast: #ffffff;
+  --accent-bg: rgba(15, 120, 148, 0.08);
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --warning: #b54708;
+  --warning-bg: #fffaeb;
+  --success: #067647;
+  --success-bg: #ecfdf3;
+  --row-hover: #f8fafc;
+  --skeleton: #e2e8f0;
+  --skeleton-highlight: #f8fafc;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -42,25 +45,27 @@
   color: var(--text-primary);
 }
 
-:root[data-theme="light"] {
-  color-scheme: light;
-  --background: #f6f8fa;
-  --surface: #ffffff;
-  --border: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-muted: #64748b;
-  --accent: #0e7490;
-  --accent-hover: #155e75;
-  --accent-contrast: #ffffff;
-  --accent-bg: rgba(14, 116, 144, 0.08);
-  --danger: #b91c1c;
-  --danger-bg: #fef2f2;
-  --success: #15803d;
-  --success-bg: #f0fdf4;
-  --row-hover: #f1f5f9;
-  --skeleton: #e2e8f0;
-  --skeleton-highlight: #f1f5f9;
-  --control-scheme: light;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b0f14;
+  --surface: #11161d;
+  --surface-muted: #151c25;
+  --border: #222a35;
+  --text-primary: #e6edf5;
+  --text-muted: #8b97a8;
+  --accent: #22b8d4;
+  --accent-hover: #3ecbe4;
+  --accent-contrast: #04171c;
+  --accent-bg: rgba(34, 184, 212, 0.12);
+  --danger: #f87171;
+  --danger-bg: #2d1a1c;
+  --warning: #fbbf24;
+  --warning-bg: #2d2412;
+  --success: #4ade80;
+  --success-bg: #14281c;
+  --row-hover: #171e28;
+  --skeleton: #222a35;
+  --skeleton-highlight: #2e3846;
 }
 
 body {
@@ -82,7 +87,7 @@ textarea {
 input,
 select,
 textarea {
-  color-scheme: var(--control-scheme);
+  color-scheme: inherit;
   background-color: var(--surface);
   color: var(--text-primary);
   border-color: var(--border);
@@ -145,7 +150,7 @@ table tbody tr:hover {
 
 @media print {
   :root,
-  :root[data-theme="light"] {
+  :root[data-theme] {
     color-scheme: light;
     --background: #ffffff;
     --surface: #ffffff;

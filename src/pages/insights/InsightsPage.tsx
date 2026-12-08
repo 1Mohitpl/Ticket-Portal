@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { AlertTriangle, CheckCircle, Clock, Layers, Mail } from 'lucide-react'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { supabase } from '../../lib/supabase'
+import { kolkataDayKey, lastDays } from '../../lib/time'
 
 // Ticket analytics, scoped by RLS like every other page: each signed-in user
 // only sees their own scope's tickets and branch names. All figures are
@@ -206,14 +207,6 @@ function maxInRange(days: string[], ...maps: Array<Map<string, number>>): number
   return max
 }
 
-function lastDays(count: number): string[] {
-  const days: string[] = []
-  for (let offset = count - 1; offset >= 0; offset -= 1) {
-    days.push(kolkataDayKey(new Date(Date.now() - offset * 86_400_000).toISOString()))
-  }
-  return days
-}
-
 function countPerDay(rows: TicketRow[], pick: (row: TicketRow) => string, days: string[]): Map<string, number> {
   const counts = new Map<string, number>(days.map((day) => [day, 0]))
   for (const row of rows) {
@@ -224,18 +217,6 @@ function countPerDay(rows: TicketRow[], pick: (row: TicketRow) => string, days: 
     if (existing !== undefined) counts.set(day, existing + 1)
   }
   return counts
-}
-
-// Asia/Kolkata day bucket, consistent with the rest of the app (Kolkata timezone).
-function kolkataDayKey(iso: string): string {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date(iso))
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]))
-  return `${values.year}-${values.month}-${values.day}`
 }
 
 function averageResolution(rows: TicketRow[]): string {

@@ -44,30 +44,39 @@ export function LoadingRegion({ label, className = '', children }: { label: stri
 export function AppShellSkeleton() {
   return (
     <LoadingRegion label="Loading your workspace" className="min-h-screen bg-[var(--background)]">
-      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-6 px-4 sm:px-6">
-          <Skeleton className="h-9 w-40" />
-          <div className="hidden items-center gap-2 md:flex">
-            {Array.from({ length: 5 }, (_, tab) => <Skeleton key={tab} className="h-4 w-20" />)}
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-[var(--border)] bg-[var(--surface)] lg:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-[var(--border)] px-4">
+          <Skeleton className="h-9 w-9 rounded-lg" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-2.5 w-16" />
           </div>
-          <Skeleton className="ml-auto h-9 w-24" />
         </div>
-      </header>
-      <main className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:py-8">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div className="space-y-2">
+        <div className="space-y-2 p-4">
+          {Array.from({ length: 6 }, (_, item) => <Skeleton key={item} className="h-9 w-full" />)}
+        </div>
+      </aside>
+      <div className="lg:pl-64">
+        <header className="border-b border-[var(--border)] bg-[var(--surface)]">
+          <div className="flex h-16 items-center gap-4 px-4 sm:px-6">
+            <Skeleton className="h-9 w-full max-w-md" />
+            <Skeleton className="ml-auto h-9 w-9 rounded-lg" />
+            <Skeleton className="h-9 w-24 rounded-lg" />
+          </div>
+        </header>
+        <div className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
+          <div className="mb-6 space-y-2">
             <Skeleton className="h-7 w-40" />
             <Skeleton className="h-4 w-56" />
           </div>
-          <Skeleton className="h-9 w-28" />
-        </div>
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-5">
-            {Array.from({ length: 5 }, (_, card) => <SkeletonCard key={card} />)}
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-5">
+              {Array.from({ length: 5 }, (_, card) => <SkeletonCard key={card} />)}
+            </div>
+            <Skeleton className="h-64 w-full rounded-xl" />
           </div>
-          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
-      </main>
+      </div>
     </LoadingRegion>
   )
 }

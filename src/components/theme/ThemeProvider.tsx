@@ -11,9 +11,9 @@ const ThemeContext = createContext<ThemeContextValue | null>(null)
 const STORAGE_KEY = 's-watch-theme'
 
 function getInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark'
+  if (typeof window === 'undefined') return 'light'
   const saved = window.localStorage.getItem(STORAGE_KEY)
-  const theme: Theme = saved === 'light' ? 'light' : 'dark'
+  const theme: Theme = saved === 'dark' ? 'dark' : 'light'
   document.documentElement.dataset.theme = theme
   return theme
 }
