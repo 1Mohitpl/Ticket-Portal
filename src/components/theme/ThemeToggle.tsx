@@ -13,9 +13,9 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
       aria-label={`Switch to ${nextTheme} theme`}
       aria-pressed={theme === 'light'}
       title={`Switch to ${nextTheme} theme`}
-      className="inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff]"
+      className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 text-sm font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
     >
-      <Icon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+      <Icon className="h-4 w-4" aria-hidden="true" />
       {!compact && <span>{nextTheme === 'light' ? 'Light theme' : 'Dark theme'}</span>}
     </button>
   )

@@ -10,11 +10,22 @@ interface LoginResponse {
   user: Profile
 }
 
+interface SignupResponse {
+  access_token?: string
+  refresh_token?: string
+  requires_confirmation?: boolean
+}
+
 interface AuthState {
   user: { id: string; email?: string | null } | null
   profile: Profile | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<{ error: unknown }>
+  signUp: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<{ error: unknown; requiresConfirmation?: boolean }>
   signOut: () => Promise<void>
   inviteUser: (
     email: string,
@@ -97,6 +108,27 @@ export function useAuth(): AuthState {
     }
   }
 
+  const signUp = async (name: string, email: string, password: string) => {
+    try {
+      const result = await apiFetch<SignupResponse>('/auth/signup', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+        auth: false,
+      })
+      if (result.requires_confirmation) return { error: null, requiresConfirmation: true }
+      if (!result.access_token || !result.refresh_token) {
+        return { error: new Error('Could not create your account') }
+      }
+      const { error } = await supabase.auth.setSession({
+        access_token: result.access_token,
+        refresh_token: result.refresh_token,
+      })
+      return { error }
+    } catch (error) {
+      return { error }
+    }
+  }
+
   const signOut = async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST' })
@@ -125,5 +157,5 @@ export function useAuth(): AuthState {
     return { error }
   }
 
-  return { user, profile, loading, signIn, signOut, inviteUser }
+  return { user, profile, loading, signIn, signUp, signOut, inviteUser }
 }

@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle, ChevronLeft, ChevronRight, Plus, Search, X } from 'lucide-react'
 import { apiFetch } from '../../lib/api'
+import { LoadingRegion, Skeleton, TableSkeleton } from '../../components/ui/Skeleton'
+import { PageHeader } from '../../components/ui/PageHeader'
 import { supabase } from '../../lib/supabase'
 import type { Ticket } from '../../types'
 
@@ -149,7 +151,7 @@ export default function TicketsPage() {
   const totalPages = Math.ceil(total / PAGE_SIZE)
   const setPage = (nextPage: number) => updateParam('page', String(nextPage))
 
-  if (ticketsQuery.isLoading) return <p className="p-4" role="status">Loading tickets…</p>
+  if (ticketsQuery.isLoading) return <TicketsSkeleton />
   if (ticketsQuery.error) return (
     <div className="space-y-3 rounded-lg border-l-4 border-[var(--border)] border-l-[var(--danger)] bg-[var(--danger-bg)] p-4" role="alert">
       <p className="text-[var(--danger)]">Could not load tickets: {ticketsQuery.error.message}</p>
@@ -159,12 +161,10 @@ export default function TicketsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-semibold">Tickets</h2>
-          <p className="text-sm text-[var(--text-muted)]">{total} ticket{total === 1 ? '' : 's'}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2" aria-label="Ticket actions and presets">
+      <PageHeader
+        title="Tickets"
+        subtitle={`${total} ticket${total === 1 ? '' : 's'}`}
+        actions={
           <button
             type="button"
             onClick={() => {
@@ -176,8 +176,8 @@ export default function TicketsPage() {
           >
             <Plus className="h-4 w-4" aria-hidden="true" /> New ticket
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {createdTicket && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-l-4 border-[var(--border)] border-l-[var(--success)] bg-[var(--success-bg)] p-4 text-sm text-[var(--success)]" role="status">
@@ -324,6 +324,38 @@ export default function TicketsPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+function TicketsSkeleton() {
+  return (
+    <LoadingRegion label="Loading tickets" className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-28" />
+          <Skeleton className="h-4 w-20" />
+        </div>
+        <Skeleton className="h-9 w-32" />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Array.from({ length: 6 }, (_, preset) => <Skeleton key={preset} className="h-8 w-24" />)}
+      </div>
+      <section className="grid grid-cols-1 gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-2 xl:grid-cols-4">
+        {Array.from({ length: 8 }, (_, field) => (
+          <div key={field} className="space-y-2">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-9 w-full" />
+          </div>
+        ))}
+      </section>
+      <div className="rounded-2xl border border-[var(--border)] p-4">
+        <TableSkeleton rows={8} columns={7} />
+      </div>
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-4 w-48" />
+        <Skeleton className="h-8 w-40" />
+      </div>
+    </LoadingRegion>
   )
 }
 

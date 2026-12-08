@@ -25,7 +25,8 @@ export default function LoginPage() {
     setError('')
     const { error: err } = await signIn(email, password)
     if (err) {
-      setError('Invalid email or password')
+      // Show the real failure (bad key, rate limit) instead of blaming the password.
+      setError(err instanceof Error ? err.message : 'Invalid email or password')
       setLoading(false)
     } else {
       navigate('/', { replace: true })

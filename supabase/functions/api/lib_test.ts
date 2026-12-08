@@ -4,6 +4,7 @@ import {
   isUuid,
   likeTerm,
   parsePagination,
+  parseSignup,
   parseStatus,
   routePath,
   searchParts,
@@ -54,6 +55,26 @@ Deno.test("parseStatus accepts either case and rejects junk", () => {
   assertEquals(parseStatus("RESOLVED"), "resolved");
   assertEquals(parseStatus(null), undefined);
   assertEquals(parseStatus("pending"), null);
+});
+
+Deno.test("parseSignup normalizes valid input and rejects bad input", () => {
+  assertEquals(
+    parseSignup({
+      name: "  Asha Rao ",
+      email: " Asha@Bank.COM ",
+      password: "longenough",
+    }),
+    {
+      input: {
+        name: "Asha Rao",
+        email: "asha@bank.com",
+        password: "longenough",
+      },
+    },
+  );
+  assertEquals("error" in parseSignup({ name: "", email: "a@b.co", password: "longenough" }), true);
+  assertEquals("error" in parseSignup({ name: "A", email: "not-an-email", password: "longenough" }), true);
+  assertEquals("error" in parseSignup({ name: "A", email: "a@b.co", password: "short" }), true);
 });
 
 Deno.test("bearerToken extracts the token or returns empty", () => {

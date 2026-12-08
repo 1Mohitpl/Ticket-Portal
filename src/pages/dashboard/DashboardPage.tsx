@@ -5,6 +5,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { apiFetch } from '../../lib/api'
 import type { Profile } from '../../types'
 import { AlertTriangle, Clock, CheckCircle, Mail } from 'lucide-react'
+import { LoadingRegion, Skeleton, SkeletonCard, TableSkeleton } from '../../components/ui/Skeleton'
+import { PageHeader } from '../../components/ui/PageHeader'
 
 type Role = Profile['role']
 
@@ -59,68 +61,94 @@ export default function DashboardPage() {
 
   const breakdown = computeBreakdown(role, breakdownRows ?? [])
 
-  if (authLoading || isLoading) return <div className="p-4">Loading...</div>
+  if (authLoading || isLoading) return <DashboardSkeleton />
   if (error) return <div role="alert" className="rounded-lg border-l-4 border-[var(--border)] border-l-[var(--danger)] bg-[var(--danger-bg)] p-4 text-sm text-[var(--danger)]">Error loading dashboard: {error.message}</div>
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-semibold">Dashboard</h2>
-        <p className="text-sm text-[var(--text-muted)]">Scope: {scopeLabel(role, profile)}</p>
-      </div>
+      <PageHeader title="Dashboard" subtitle={`Scope: ${scopeLabel(role, profile)}`} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
         {WIDGETS.map((w) => (
           <button
             type="button"
             key={w.key}
-            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-left transition hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className="group rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left transition hover:border-[var(--accent)] hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             onClick={() => navigate(`/tickets?filter=${w.filter}`)}
           >
-            <div className="flex items-start justify-between gap-3">
-              <span className="font-mono text-[32px] font-bold leading-none text-[var(--accent)]">
-                {countFor(w.key)}
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-xs font-medium leading-4 text-[var(--text-muted)]">{w.label}</span>
+              <span className="rounded-lg bg-[var(--accent-bg)] p-1.5 text-[var(--accent)]">
+                <w.icon className="h-4 w-4" aria-hidden="true" />
               </span>
-              <w.icon className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
             </div>
-            <span className="mt-3 block text-sm text-[var(--text-muted)]">{w.label}</span>
+            <span className="mt-3 block font-mono text-2xl font-semibold tabular-nums text-[var(--text-primary)] transition group-hover:text-[var(--accent)]">
+              {countFor(w.key)}
+            </span>
           </button>
         ))}
       </div>
 
-      <section className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6">
-        <h3 className="font-semibold mb-4">Breakdown by {breakdownTitle(role)}</h3>
-        {tLoading ? (
-          <div className="p-4">Loading breakdown...</div>
-        ) : breakdownError ? (
-          <p role="alert" className="text-sm text-[#dc2626]">Could not load breakdown: {breakdownError.message}</p>
-        ) : breakdown.length === 0 ? (
-          <p className="text-sm text-[var(--text-muted)]">No tickets in scope.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead>
-                <tr className="border-b border-[var(--border)] text-[var(--text-muted)]">
-                  {breakdownCols(role).map((c) => (
-                    <th key={c} className="pb-2 pr-4 font-medium">{c}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {breakdown.map((row) => (
-                  <tr key={row.label} className="border-b border-[var(--border)]/50 hover:bg-[var(--row-hover)] transition">
-                    <td className="pb-3 pr-4 font-medium">{row.label}</td>
-                    {breakdownCols(role).slice(1).map((c) => (
-                      <td key={c} className="pb-3 pr-4">{row[c as keyof typeof row]}</td>
+      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+          <h2 className="text-sm font-semibold">Breakdown by {breakdownTitle(role)}</h2>
+          <span className="text-xs text-[var(--text-muted)]">{breakdown.length} {breakdown.length === 1 ? 'group' : 'groups'}</span>
+        </div>
+        <div className="p-5">
+          {tLoading ? (
+            <TableSkeleton rows={4} columns={breakdownCols(role).length} />
+          ) : breakdownError ? (
+            <p role="alert" className="text-sm text-[var(--danger)]">Could not load breakdown: {breakdownError.message}</p>
+          ) : breakdown.length === 0 ? (
+            <p className="text-sm text-[var(--text-muted)]">No tickets in scope.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--border)] text-xs uppercase tracking-wider text-[var(--text-muted)]">
+                    {breakdownCols(role).map((c) => (
+                      <th key={c} className="pb-3 pr-4 font-medium">{c}</th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {breakdown.map((row) => (
+                    <tr key={row.label} className="border-b border-[var(--border)]/60 transition last:border-0 hover:bg-[var(--row-hover)]">
+                      <td className="py-3 pr-4 font-medium">{row.label}</td>
+                      {breakdownCols(role).slice(1).map((c) => (
+                        <td key={c} className="py-3 pr-4 tabular-nums text-[var(--text-muted)]">{row[c as keyof typeof row]}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </section>
     </div>
+  )
+}
+
+function DashboardSkeleton() {
+  return (
+    <LoadingRegion label="Loading dashboard" className="space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-7 w-36" />
+        <Skeleton className="h-4 w-44" />
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5">
+        {WIDGETS.map((widget) => <SkeletonCard key={widget.key} />)}
+      </div>
+      <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
+          <Skeleton className="h-4 w-48" />
+        </div>
+        <div className="p-5">
+          <TableSkeleton rows={5} columns={4} />
+        </div>
+      </section>
+    </LoadingRegion>
   )
 }
 

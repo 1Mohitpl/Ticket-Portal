@@ -35,6 +35,35 @@ export function parseStatus(
   return normalized === "open" || normalized === "resolved" ? normalized : null;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export interface SignupInput {
+  name: string;
+  email: string;
+  password: string;
+}
+
+// Validates and normalizes a self-registration body.
+export function parseSignup(
+  body: Record<string, unknown>,
+): { input: SignupInput } | { error: string } {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!name || name.length > 100) {
+    return { error: "name is required and cannot exceed 100 characters" };
+  }
+  if (!EMAIL_RE.test(email) || email.length > 254) {
+    return { error: "A valid email address is required" };
+  }
+  // 8 is the auth recommendation; 72 is bcrypt's limit.
+  if (password.length < 8 || password.length > 72) {
+    return { error: "Password must be 8 to 72 characters" };
+  }
+  return { input: { name, email, password } };
+}
+
 export function bearerToken(header: string | null): string {
   const match = header?.match(/^Bearer\s+(.+)$/i);
   return match ? match[1].trim() : "";

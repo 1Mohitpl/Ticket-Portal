@@ -5,6 +5,8 @@ import { ArrowLeft, CheckCircle, Clock, Mail, MessageSquare } from 'lucide-react
 import { useAuth } from '../../hooks/useAuth'
 import { apiFetch } from '../../lib/api'
 import { supabase } from '../../lib/supabase'
+import { LoadingRegion, Skeleton } from '../../components/ui/Skeleton'
+import { PageHeader } from '../../components/ui/PageHeader'
 import type { TicketEvent } from '../../types'
 
 type TicketDetail = {
@@ -76,7 +78,7 @@ export default function TicketDetailPage() {
     onError: (error: Error) => setActionError(error.message),
   })
 
-  if (authLoading || ticketQuery.isLoading) return <p className="p-4" role="status">Loading ticket…</p>
+  if (authLoading || ticketQuery.isLoading) return <TicketDetailSkeleton />
   if (ticketQuery.error || !ticketQuery.data) return <div className="space-y-3 rounded-lg border-l-4 border-[var(--border)] border-l-[var(--danger)] bg-[var(--danger-bg)] p-4" role="alert"><p className="text-[var(--danger)]">Could not load ticket: {ticketQuery.error?.message ?? 'Ticket not found.'}</p><button onClick={() => void ticketQuery.refetch()} className="rounded border border-[var(--border)] px-3 py-2 text-sm">Try again</button></div>
 
   const ticket = ticketQuery.data
@@ -90,10 +92,16 @@ export default function TicketDetailPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-5">
       <Link to="/tickets" className="inline-flex items-center gap-2 text-sm text-[var(--text-muted)] hover:text-[var(--accent)]"><ArrowLeft className="h-4 w-4" />Back to tickets</Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-sm text-[var(--text-muted)]">Ticket</p><h2 className="text-2xl font-bold">{ticket.ticket_number}</h2><p className="mt-1 text-sm text-[var(--text-muted)]">Created {formatDate(ticket.created_at)} · Age {ticketAge(ticket.created_at, ticket.status === 'resolved' ? ticket.resolved_at : null)}</p></div>
-        <div className="flex flex-wrap gap-2"><span className={`rounded-full px-3 py-1 text-sm font-medium ${ticket.status === 'open' ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--success-bg)] text-[var(--success)]'}`}>{ticket.status === 'open' ? 'Open' : 'Resolved'}</span><span className={`rounded-full px-3 py-1 text-sm font-medium ${ticket.escalation_level === 3 ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : ticket.escalation_level === 2 ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : ticket.escalation_level === 1 ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--background)] text-[var(--text-muted)]'}`}>{ticket.escalation_level ? `Level ${ticket.escalation_level}` : 'Not escalated'}</span></div>
-      </div>
+      <PageHeader
+        title={ticket.ticket_number}
+        subtitle={`Created ${formatDate(ticket.created_at)} · Age ${ticketAge(ticket.created_at, ticket.status === 'resolved' ? ticket.resolved_at : null)}`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <span className={`rounded-full px-3 py-1 text-xs font-medium ${ticket.status === 'open' ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--success-bg)] text-[var(--success)]'}`}>{ticket.status === 'open' ? 'Open' : 'Resolved'}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-medium ${ticket.escalation_level ? 'bg-[var(--danger-bg)] text-[var(--danger)]' : 'bg-[var(--background)] text-[var(--text-muted)]'}`}>{ticket.escalation_level ? `Level ${ticket.escalation_level}` : 'Not escalated'}</span>
+          </div>
+        }
+      />
 
       <section className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-2" aria-label="Ticket information">
         <Info label="Branch" value={`${ticket.branches?.name ?? '—'}${ticket.branches?.code ? ` (${ticket.branches.code})` : ''}`} />
@@ -121,6 +129,49 @@ export default function TicketDetailPage() {
         {items.length === 0 ? <p className="text-sm text-[var(--text-muted)]">No activity has been recorded yet.</p> : <ol className="space-y-4">{items.map((item) => item.kind === 'event' ? <li key={item.id} className="flex gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" /><div className="min-w-0"><p className="font-medium">{eventTitle(item.event.event_type)}</p><p className="text-xs text-[var(--text-muted)]">{formatDate(item.event.created_at)} · {item.event.actor?.name ?? item.event.actor_role?.replace('_', ' ') ?? 'System'}</p>{item.event.note && <p className="mt-1 whitespace-pre-wrap text-sm">{item.event.note}</p>}</div></li> : <li key={item.id} className="flex gap-3"><Mail className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" /><div><p className="font-medium">Escalation email {item.email.status}</p><p className="text-xs text-[var(--text-muted)]">{formatDate(item.at)} · {item.email.subject}</p>{item.email.error && <p className="mt-1 text-sm text-[var(--danger)]">{item.email.error}</p>}</div></li>)}</ol>}
       </section>
     </div>
+  )
+}
+
+function TicketDetailSkeleton() {
+  return (
+    <LoadingRegion label="Loading ticket" className="mx-auto max-w-5xl space-y-5">
+      <Skeleton className="h-4 w-28" />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-4 w-64" />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className="h-7 w-20 rounded-full" />
+          <Skeleton className="h-7 w-28 rounded-full" />
+        </div>
+      </div>
+      <section className="grid grid-cols-1 gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:grid-cols-2">
+        {Array.from({ length: 6 }, (_, field) => (
+          <div key={field} className="space-y-2">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        ))}
+      </section>
+      <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        <Skeleton className="h-5 w-32" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-9 w-40" />
+      </section>
+      <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+        <Skeleton className="h-5 w-40" />
+        {Array.from({ length: 4 }, (_, item) => (
+          <div key={item} className="flex gap-3">
+            <Skeleton className="h-4 w-4 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </div>
+        ))}
+      </section>
+    </LoadingRegion>
   )
 }
 

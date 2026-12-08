@@ -5,6 +5,7 @@ import {
   isUuid,
   likeTerm,
   parsePagination,
+  parseSignup,
   parseStatus,
   routePath,
   searchParts,
@@ -145,6 +146,61 @@ async function login(req: Request): Promise<Response> {
     refresh_token: data.session.refresh_token,
     user: profile,
   });
+}
+
+// Public self-registration. Only System Integrator accounts are created: every
+// other role needs a scope that Head Office must assign.
+async function signup(req: Request): Promise<Response> {
+  const body = await readJsonObject(req);
+  if (!body) return json({ error: "Body must be a JSON object" }, 400);
+
+  const parsed = parseSignup(body);
+  if ("error" in parsed) return json({ error: parsed.error }, 400);
+  const { name, email, password } = parsed.input;
+
+  const { data, error } = await newAuthClient().auth.signUp({
+    email,
+    password,
+    options: { data: { name } },
+  });
+  if (error) return json({ error: error.message }, 400);
+  if (!data.user) return json({ error: "Failed to create account" }, 400);
+
+  // With email confirmations enabled Supabase returns an obfuscated user with
+  // no identities for an address that already exists; do not touch that account.
+  if (!data.user.identities?.length) {
+    return json({ error: "Email already registered" }, 409);
+  }
+
+  const { data: profile, error: profileError } = await admin
+    .from("profiles")
+    .insert({
+      id: data.user.id,
+      email,
+      name,
+      role: "si",
+    })
+    .select("id, email, name, role, nbg_id, zone_id, branch_id, created_at")
+    .single();
+
+  if (profileError) {
+    // Best effort: do not leave an auth user without a profile.
+    await admin.auth.admin.deleteUser(data.user.id);
+    return json({ error: profileError.message }, 500);
+  }
+
+  // Signups with email confirmation enabled have no session yet.
+  if (!data.session) {
+    return json({ requires_confirmation: true, user: { email } }, 201);
+  }
+
+  return json({
+    access_token: data.session.access_token,
+    token_type: "Bearer",
+    expires_in: data.session.expires_in,
+    refresh_token: data.session.refresh_token,
+    user: profile,
+  }, 201);
 }
 
 async function refresh(req: Request): Promise<Response> {
@@ -576,6 +632,10 @@ async function handle(req: Request): Promise<Response> {
 
   if (path === "/auth/login") {
     return req.method === "POST" ? login(req) : methodNotAllowed("POST");
+  }
+
+  if (path === "/auth/signup") {
+    return req.method === "POST" ? signup(req) : methodNotAllowed("POST");
   }
 
   if (path === "/auth/refresh") {

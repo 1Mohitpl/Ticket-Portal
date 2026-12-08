@@ -17,20 +17,22 @@
 
 :root {
   color-scheme: var(--control-scheme, dark);
-  --background: #121212;
-  --surface: #1e1e1e;
-  --border: #2c2c2e;
-  --text-primary: #ffffff;
-  --text-muted: #98989d;
-  --accent: #00e5ff;
-  --accent-hover: #00b8cc;
-  --accent-contrast: #121212;
-  --accent-bg: rgba(0, 229, 255, 0.12);
-  --danger: #ff453a;
-  --danger-bg: #3a1c1c;
-  --success: #32d74b;
-  --success-bg: #16351f;
-  --row-hover: #252525;
+  --background: #0b0f14;
+  --surface: #11161d;
+  --border: #222a35;
+  --text-primary: #e6edf5;
+  --text-muted: #8b97a8;
+  --accent: #22d3ee;
+  --accent-hover: #06b6d4;
+  --accent-contrast: #04171c;
+  --accent-bg: rgba(34, 211, 238, 0.1);
+  --danger: #f87171;
+  --danger-bg: #2d1a1c;
+  --success: #4ade80;
+  --success-bg: #14281c;
+  --row-hover: #171e28;
+  --skeleton: #222a35;
+  --skeleton-highlight: #2e3846;
   --control-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -42,20 +44,22 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #f5f7f8;
+  --background: #f6f8fa;
   --surface: #ffffff;
-  --border: #d9e0e5;
-  --text-primary: #18212b;
-  --text-muted: #667085;
-  --accent: #007f91;
-  --accent-hover: #006b79;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-muted: #64748b;
+  --accent: #0e7490;
+  --accent-hover: #155e75;
   --accent-contrast: #ffffff;
-  --accent-bg: rgba(0, 127, 145, 0.1);
-  --danger: #c62828;
-  --danger-bg: #fff0ef;
-  --success: #187a38;
-  --success-bg: #eaf7ee;
-  --row-hover: #eef2f4;
+  --accent-bg: rgba(14, 116, 144, 0.08);
+  --danger: #b91c1c;
+  --danger-bg: #fef2f2;
+  --success: #15803d;
+  --success-bg: #f0fdf4;
+  --row-hover: #f1f5f9;
+  --skeleton: #e2e8f0;
+  --skeleton-highlight: #f1f5f9;
   --control-scheme: light;
 }
 
@@ -104,4 +108,33 @@ textarea:focus-visible {
 
 table tbody tr:hover {
   background-color: var(--row-hover);
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background-color: var(--skeleton);
+  min-height: 0.75rem;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
 }
